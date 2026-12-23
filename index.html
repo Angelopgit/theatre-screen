@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Theatre screen</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#player,#note{position:absolute;inset:0;width:100%;height:100%;border:0}#note{display:flex;align-items:center;justify-content:center;color:#9fdcff;font:22px sans-serif}</style>
+</head>
+<body>
+<div id="note"></div>
+<div id="player"></div>
+<script>
+// Shows one YouTube video in YouTube's own player, for a game's cinema screen.
+// The address says what: #v=<video id>&t=<seconds in>&vol=<0-100>. Nothing is stored or sent anywhere else.
+let player, ready = false, now = {}, began = 0;
+
+function read() {
+	const h = new URLSearchParams( location.hash.slice( 1 ) );
+	const v = /^[\w-]{11}$/.test( h.get( 'v' ) || '' ) ? h.get( 'v' ) : '';
+	const num = ( k, max ) => Math.min( max, Math.max( 0, parseFloat( h.get( k ) ) || 0 ) );
+	return { v, t: num( 't', 36000 ), vol: num( 'vol', 100 ) };
+}
+const at = () => ( Date.now() - began ) / 1000;
+const say = text => { document.getElementById( 'note' ).textContent = text; };
+
+function apply() {
+	const want = read(), other = want.v !== now.v;
+	if ( other || want.t !== now.t ) began = Date.now() - want.t * 1000;
+	now = want;
+	if ( !ready ) return;
+	if ( other ) { say( '' ); player.getIframe().style.display = ''; now.v ? player.loadVideoById( now.v, at() ) : player.stopVideo(); }
+	player.setVolume( now.vol );
+}
+// everyone sees the same moment: when this one drifts off, it jumps back
+function follow() {
+	if ( ready && now.v && player.getPlayerState() === YT.PlayerState.PLAYING && Math.abs( player.getCurrentTime() - at() ) > 2.5 && at() < player.getDuration() - 1 ) player.seekTo( at(), true );
+}
+
+function onYouTubeIframeAPIReady() {
+	apply();
+	player = new YT.Player( 'player', {
+		width: '100%', height: '100%', videoId: now.v || undefined,
+		playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, start: Math.floor( at() ), origin: location.origin },
+		events: {
+			onReady() { ready = true; player.setVolume( now.vol ); const v = now.v; now = read(); if ( now.v !== v ) { now = {}; apply(); } else if ( v ) player.playVideo(); },
+			// without sound it may always start
+			onAutoplayBlocked() { player.mute(); player.playVideo(); },
+			onError( e ) { player.getIframe().style.display = 'none'; say( 'This video can\'t be shown here (' + e.data + ')' ); }
+		}
+	} );
+}
+addEventListener( 'hashchange', apply );
+setInterval( follow, 4000 );
+const api = document.createElement( 'script' );
+api.src = 'https://www.youtube.com/iframe_api';
+api.onerror = () => say( 'YouTube can\'t be reached' );
+document.head.append( api );
+</script>
+</body>
+</html>
