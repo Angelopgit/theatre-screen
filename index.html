@@ -12,14 +12,14 @@
 <div id="player"></div>
 <script>
 // Shows one YouTube video in YouTube's own player, for a game's cinema screen.
-// The address says what: #v=<video id>&t=<seconds in>&len=<its length>&vol=<0-100>. Nothing is stored or sent anywhere else.
+// The address says what: #v=<video id>&t=<seconds in>&vol=<0-100>. Nothing is stored or sent anywhere else.
 let player, ready = false, clicked = false, lead = 0, now = {}, began = 0;
 
 function read() {
 	const h = new URLSearchParams( location.hash.slice( 1 ) );
 	const v = /^[\w-]{11}$/.test( h.get( 'v' ) || '' ) ? h.get( 'v' ) : '';
 	const num = ( k, max ) => Math.min( max, Math.max( 0, parseFloat( h.get( k ) ) || 0 ) );
-	return { v, t: num( 't', 36000 ), len: num( 'len', 36000 ), vol: num( 'vol', 100 ) };
+	return { v, t: num( 't', 36000 ), vol: num( 'vol', 100 ) };
 }
 const at = () => ( Date.now() - began ) / 1000;
 const say = text => { document.getElementById( 'note' ).textContent = text; };
