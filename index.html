@@ -13,7 +13,7 @@
 <script>
 // Shows one YouTube video in YouTube's own player, for a game's cinema screen.
 // The address says what: #v=<video id>&b=<when it began, unix ms>&vol=<0-100>&skip=<n>. Nothing is stored or sent anywhere else.
-let player, ready = false, clicked = false, lead = 0.4, aimed = 0, wait = 0, skips = 0, now = {};
+let player, ready = false, clicked = false, lead = 0.4, aimed = 0, wait = 0, skips = 0, clock = 0, ticked = 0, now = {};
 
 function read() {
 	const h = new URLSearchParams( location.hash.slice( 1 ) );
@@ -33,8 +33,8 @@ function apply() {
 	player.setVolume( now.vol );
 }
 function load() { say( '' ); player.getIframe().style.display = ''; player.loadVideoById( now.v, at() ); }
-// An ad plays in another state than the video, with its own clock running.
-const ad = () => ready && !!now.v && player.getPlayerState() === -1 && player.getCurrentTime() > 0;
+// An ad plays in another state than the video, with its own clock running. A video that's stuck has that state too, but its clock stands still.
+const ad = () => ready && !!now.v && player.getPlayerState() === -1 && Date.now() - ticked < 1500;
 // The person watching pressed the game's key to skip an ad. The game clicks where YouTube puts its own Skip button; only for that
 // moment does the player take clicks, so the button works when YouTube offers it and not before.
 function touchable() {
@@ -44,6 +44,8 @@ function touchable() {
 }
 // The game reads this mark in the address to show its key.
 function mark() {
+	const time = ready && now.v ? player.getCurrentTime() : 0;
+	if ( time !== clock ) { if ( time > 0 && Math.abs( time - clock ) < 1 ) ticked = Date.now(); clock = time; }
 	const has = location.hash.includes( '&ad=1' );
 	if ( ad() !== has ) location.hash = has ? location.hash.replace( '&ad=1', '' ) : location.hash + '&ad=1';
 }
